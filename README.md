@@ -1,5 +1,7 @@
 # Private Network Service Platform — Phase 1 + Phase 2
 
+[![Static and local tests](https://github.com/Silence91169/CN_Private-Service_Project/actions/workflows/tests.yml/badge.svg)](https://github.com/Silence91169/CN_Private-Service_Project/actions/workflows/tests.yml)
+
 A four-Mac private-LAN service demonstrating private DNS, reverse proxying, HTTPS termination, response caching, backend load balancing and failover, a secondary resolver, a standby edge, scoped firewall design, and layered troubleshooting.
 
 > **Evaluation status — 24 November 2026:** core DNS and edge health have genuine committed evidence. Additional behaviors were reported during team testing but still need dedicated committed evidence. macOS PF isolation, the full troubleshooting challenge, and Wireshark captures are not claimed as passed. LAN addresses below are a verified lab-session snapshot, not permanent configuration; reusable files use `config/inventory.env` and templates.
@@ -88,8 +90,7 @@ generated/                rendered machine-specific files; ignored by Git
 On each Mac:
 
 ```bash
-git clone --branch codex/phase-2 --single-branch \
-  https://github.com/Silence91169/CN_Private-Service_Project.git
+git clone https://github.com/Silence91169/CN_Private-Service_Project.git
 cd CN_Private-Service_Project
 git status --short --branch
 ```

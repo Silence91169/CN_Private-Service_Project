@@ -7,8 +7,7 @@ This runbook prepares commands; it does not authorize changing a live host. Reco
 On each Mac:
 
 ```bash
-git clone --branch codex/phase-2 --single-branch \
-  https://github.com/Silence91169/CN_Private-Service_Project.git
+git clone https://github.com/Silence91169/CN_Private-Service_Project.git
 cd CN_Private-Service_Project
 cp config/inventory.example.env config/inventory.env
 nano config/inventory.env

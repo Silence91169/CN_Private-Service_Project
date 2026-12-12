@@ -24,6 +24,11 @@ done
 [ "$ready" -eq 1 ] || { printf 'FAIL: backends did not become ready\n' >&2; exit 1; }
 [ "$(curl -fsS http://127.0.0.1:13001/healthz)" = '{"backend":"A","status":"ok"}' ]
 [ "$(curl -fsS http://127.0.0.1:13002/healthz)" = '{"backend":"B","status":"ok"}' ]
+[ "$(curl -fsS -H 'Host: [' http://127.0.0.1:13001/healthz)" = '{"backend":"A","status":"ok"}' ]
+[ "$(curl -fsS -H 'Host: [' http://127.0.0.1:13002/healthz)" = '{"backend":"B","status":"ok"}' ]
+# A malformed Host must not terminate either LAN-facing process.
+[ "$(curl -fsS http://127.0.0.1:13001/healthz)" = '{"backend":"A","status":"ok"}' ]
+[ "$(curl -fsS http://127.0.0.1:13002/healthz)" = '{"backend":"B","status":"ok"}' ]
 curl -fsSI http://127.0.0.1:13001/healthz | grep -Eiq '^Cache-Control: no-store\r?$'
 [ "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:13002/missing)" = 404 ]
 [ "$(curl -sS -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:13001/healthz)" = 405 ]
