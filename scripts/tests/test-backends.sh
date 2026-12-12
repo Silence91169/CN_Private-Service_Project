@@ -3,6 +3,19 @@ set -eu
 require() { command -v "$1" >/dev/null 2>&1 || { printf 'SKIP: %s not installed\n' "$1"; exit 0; }; }
 require node
 require curl
+expect_body() {
+    label=$1
+    expected=$2
+    shift 2
+    if ! actual=$("$@"); then
+        printf 'FAIL: %s request failed\n' "$label" >&2
+        return 1
+    fi
+    if [ "$actual" != "$expected" ]; then
+        printf 'FAIL: %s\nexpected: %s\nactual:   %s\n' "$label" "$expected" "$actual" >&2
+        return 1
+    fi
+}
 tmp_dir=$(mktemp -d)
 pid_a=
 pid_b=
@@ -22,13 +35,13 @@ while [ "$i" -lt 20 ]; do
     i=$((i + 1))
 done
 [ "$ready" -eq 1 ] || { printf 'FAIL: backends did not become ready\n' >&2; exit 1; }
-[ "$(curl -fsS http://127.0.0.1:13001/healthz)" = '{"backend":"A","status":"ok"}' ]
-[ "$(curl -fsS http://127.0.0.1:13002/healthz)" = '{"backend":"B","status":"ok"}' ]
-[ "$(curl -fsS -H 'Host: localhost:invalid' http://127.0.0.1:13001/healthz)" = '{"backend":"A","status":"ok"}' ]
-[ "$(curl -fsS -H 'Host: localhost:invalid' http://127.0.0.1:13002/healthz)" = '{"backend":"B","status":"ok"}' ]
+expect_body 'Backend A health' '{"backend":"A","status":"ok"}' curl -fsS http://127.0.0.1:13001/healthz
+expect_body 'Backend B health' '{"backend":"B","status":"ok"}' curl -fsS http://127.0.0.1:13002/healthz
+expect_body 'Backend A malformed Host' '{"backend":"A","status":"ok"}' curl -fsS -H 'Host: localhost:invalid' http://127.0.0.1:13001/healthz
+expect_body 'Backend B malformed Host' '{"backend":"B","status":"ok"}' curl -fsS -H 'Host: localhost:invalid' http://127.0.0.1:13002/healthz
 # A malformed Host must not terminate either LAN-facing process.
-[ "$(curl -fsS http://127.0.0.1:13001/healthz)" = '{"backend":"A","status":"ok"}' ]
-[ "$(curl -fsS http://127.0.0.1:13002/healthz)" = '{"backend":"B","status":"ok"}' ]
+expect_body 'Backend A post-malformed health' '{"backend":"A","status":"ok"}' curl -fsS http://127.0.0.1:13001/healthz
+expect_body 'Backend B post-malformed health' '{"backend":"B","status":"ok"}' curl -fsS http://127.0.0.1:13002/healthz
 curl -fsSI http://127.0.0.1:13001/healthz | grep -Eiq '^Cache-Control: no-store\r?$'
 [ "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:13002/missing)" = 404 ]
 [ "$(curl -sS -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:13001/healthz)" = 405 ]
