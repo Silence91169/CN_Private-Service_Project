@@ -16,6 +16,19 @@ expect_body() {
         return 1
     fi
 }
+expect_status() {
+    label=$1
+    expected=$2
+    shift 2
+    if ! actual=$("$@"); then
+        printf 'FAIL: %s request failed\n' "$label" >&2
+        return 1
+    fi
+    if [ "$actual" != "$expected" ]; then
+        printf 'FAIL: %s expected HTTP %s, got %s\n' "$label" "$expected" "$actual" >&2
+        return 1
+    fi
+}
 tmp_dir=$(mktemp -d)
 pid_a=
 pid_b=
@@ -42,7 +55,14 @@ expect_body 'Backend B malformed Host' '{"backend":"B","status":"ok"}' curl -fsS
 # A malformed Host must not terminate either LAN-facing process.
 expect_body 'Backend A post-malformed health' '{"backend":"A","status":"ok"}' curl -fsS http://127.0.0.1:13001/healthz
 expect_body 'Backend B post-malformed health' '{"backend":"B","status":"ok"}' curl -fsS http://127.0.0.1:13002/healthz
-curl -fsSI http://127.0.0.1:13001/healthz | grep -Eiq '^Cache-Control: no-store\r?$'
-[ "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:13002/missing)" = 404 ]
-[ "$(curl -sS -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:13001/healthz)" = 405 ]
+if ! headers=$(curl -fsSI http://127.0.0.1:13001/healthz); then
+    printf 'FAIL: Backend A HEAD request failed\n' >&2
+    exit 1
+fi
+if ! printf '%s\n' "$headers" | grep -Eiq '^Cache-Control: no-store\r?$'; then
+    printf 'FAIL: Backend A HEAD response lacks Cache-Control: no-store\n%s\n' "$headers" >&2
+    exit 1
+fi
+expect_status 'Backend B missing path' 404 curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:13002/missing
+expect_status 'Backend A unsupported method' 405 curl -sS -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:13001/healthz
 printf 'PASS: backend local tests passed\n'
