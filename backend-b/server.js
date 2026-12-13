@@ -16,7 +16,15 @@ function sendJson(res, statusCode, body) {
 }
 
 const server = http.createServer((req, res) => {
-  const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
+  // Routing uses only the request target. Never trust Host as a URL base: a
+  // malformed Host header can make URL() throw and terminate the process.
+  let url;
+  try {
+    url = new URL(req.url, "http://localhost");
+  } catch {
+    sendJson(res, 400, { error: "Bad Request", backend });
+    return;
+  }
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.setHeader("Allow", "GET, HEAD");
     sendJson(res, 405, { error: "Method Not Allowed", backend });
