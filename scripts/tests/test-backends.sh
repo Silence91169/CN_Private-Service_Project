@@ -59,7 +59,7 @@ if ! headers=$(curl -fsSI http://127.0.0.1:13001/healthz); then
     printf 'FAIL: Backend A HEAD request failed\n' >&2
     exit 1
 fi
-if ! printf '%s\n' "$headers" | grep -Eiq '^Cache-Control: no-store\r?$'; then
+if ! printf '%s\n' "$headers" | tr -d '\r' | grep -Fqix 'Cache-Control: no-store'; then
     printf 'FAIL: Backend A HEAD response lacks Cache-Control: no-store\n%s\n' "$headers" >&2
     exit 1
 fi
